@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Transaction monitor</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="preferences">
+    <select id="language" aria-label="Language"><option value="en">English</option><option value="nl">Nederlands</option></select>
+    <button id="theme" class="secondary" type="button" aria-pressed="false">Dark mode</button>
+  </div>
+  <main id="startup" class="startup" aria-live="polite">Checking your preview session...</main>
+
+  <main id="login" class="login-layout" hidden>
+    <aside class="login-aside">
+      <span class="ga-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p class="login-brand">Transaction monitor</p>
+      <p>Purchases, refunds, and revenue in one place.</p>
+    </aside>
+    <section class="login-panel">
+      <form method="post" action="/api/login" id="login-form" class="login-form">
+        <h1>Sign in</h1>
+        <p>Sign in to the preview.</p>
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" maxlength="256" autocomplete="current-password" required aria-describedby="login-status">
+        <button class="primary" type="submit">Sign in</button>
+        <button id="forgot-password" class="text-button" type="button">Forgot password?</button>
+        <p id="login-status" class="status-error" role="status"></p>
+      </form>
+      <form method="post" action="/api/reset-password" id="reset-form" class="login-form" hidden>
+        <h1>Reset password</h1>
+        <p>Run this command in your Coder project terminal to generate a reset code. It expires in 10 minutes.</p>
+        <code>npm run preview-reset</code>
+        <label for="reset-email">Email address</label>
+        <input id="reset-email" name="email" type="email" maxlength="254" autocomplete="username" required>
+        <label for="reset-code">Reset code</label>
+        <input id="reset-code" name="code" type="password" maxlength="32" autocomplete="one-time-code" required>
+        <label for="reset-password">New password</label>
+        <input id="reset-password" name="password" type="password" minlength="15" maxlength="256" autocomplete="new-password" required>
+        <label for="confirm-password">Confirm password</label>
+        <input id="confirm-password" type="password" minlength="15" maxlength="256" autocomplete="new-password" required>
+        <button class="primary" type="submit">Reset password</button>
+        <button id="back-to-login" class="text-button" type="button">Back to sign in</button>
+        <p id="reset-status" class="status-error" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <div id="dashboard" class="dashboard" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#overview" class="brand">Transaction monitor</a>
+        <div class="topbar-actions">
+          <span>GA4 demo property</span>
+          <button id="logout" type="button" class="secondary">Sign out</button>
+        </div>
+      </div>
+      <p id="logout-status" role="status"></p>
+    </header>
+
+    <div class="workspace">
+    <main id="overview" class="main-content">
+      <header class="page-header">
+        <div>
+          <h1 id="view-title" tabindex="-1">GA4 connection</h1>
+          <p id="report-period" class="muted">USD &middot; UTC</p>
+        </div>
+        <div class="date-control" id="date-control" hidden>
+          <label for="days">Date range</label>
+          <select id="days">
+            <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </div>
+      </header>
+
+      <section id="connection" class="panel connection">
+        <div class="connection-intro"><div class="ga-mark" aria-hidden="true"><i></i><i></i><i></i></div><div><h2>Google Analytics</h2><p data-label="demo">Sample data preview. Google authorization will be available when live access is configured.</p></div></div>
+        <button id="connect" class="secondary" type="button" data-label="connect">Connect to GA4 demo</button>
+        <div id="properties" class="properties" hidden>
+          <button type="button" class="secondary" data-property="store"><strong>Northwind Retail</strong><small>Web Store</small></button>
+          <button type="button" class="secondary" data-property="outlet"><strong>Northwind Retail</strong><small>Outlet Store</small></button>
+          <button type="button" class="secondary" data-property="market"><strong>Harbor Commerce</strong><small>Marketplace</small></button>
+        </div>
+      </section>
+      <p id="report-status" role="status" hidden></p>
+      <button id="retry" class="secondary" type="button" hidden>Retry report</button>
+
+      <div id="report-content" hidden>
+        <div data-view="overview"><section class="metrics" aria-label="Transaction totals">
+          <article class="metric">
+            <h2>Gross revenue</h2><p id="gross"></p><small>Before refunds</small>
+          </article>
+          <article class="metric">
+            <h2>Purchases</h2><p id="purchases"></p><small>Purchase events</small>
+          </article>
+          <article class="metric">
+            <h2>Refunded amount</h2><p id="refunded"></p><small id="refund-count"></small>
+          </article>
+          <article class="metric">
+            <h2>Net revenue</h2><p id="net"></p><small>Gross revenue less refunds</small>
+          </article>
+        </section>
+        <section class="panel overview-trend" aria-labelledby="overview-trend-title">
+          <div class="panel-header">
+            <div><h2 id="overview-trend-title">Purchase volume</h2><p>Daily purchase events</p></div>
+            <button type="button" class="secondary" id="open-revenue">View revenue</button>
+          </div>
+          <div class="overview-plot" id="purchase-plot" aria-hidden="true"></div>
+          <div class="plot-dates" aria-hidden="true"><span id="plot-start"></span><span id="plot-end"></span></div>
+          <details class="chart-details">
+            <summary>View daily values</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Date (UTC)</th><th scope="col" class="amount">Purchases</th></tr></thead>
+                <tbody id="purchase-rows"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        </div>
+
+        <section id="activity" class="panel activity-panel" data-view="transactions" aria-labelledby="activity-title">
+          <div class="panel-header">
+            <div><h2 id="activity-title">Recent transactions</h2><p id="activity-note"></p></div>
+            <div>
+              <label class="sr-only" for="activity-filter">Transaction type</label>
+              <select id="activity-filter">
+                <option value="all">All activity</option>
+                <option value="Purchase">Purchases</option>
+                <option value="Refund">Refunds</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Transaction ID</th><th scope="col">Event</th><th scope="col">Date (UTC)</th><th scope="col" class="amount">Amount</th></tr></thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+          </div>
+          <p id="activity-empty" class="empty" hidden>No matching transactions.</p>
+          <div id="pagination" class="pagination">
+            <p id="page-info" aria-live="polite"></p>
+            <div><button id="previous" class="secondary" type="button">Previous</button><button id="next" class="secondary" type="button">Next</button></div>
+          </div>
+        </section>
+        <section class="panel revenue-panel" data-view="revenue" aria-labelledby="revenue-title">
+          <div class="panel-header">
+            <div><h2 id="revenue-title">Revenue trend</h2></div>
+            <div class="chart-legend"><span>Gross revenue</span><span>Refunds</span></div>
+          </div>
+          <div class="chart" id="chart">
+            <canvas id="revenue-chart" role="img"></canvas>
+          </div>
+          <details class="chart-details">
+            <summary>View daily values</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Date (UTC)</th><th scope="col" class="amount">Gross revenue</th><th scope="col" class="amount">Refunds</th></tr></thead>
+                <tbody id="daily-rows"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel alert-panel" data-view="alerts" aria-labelledby="alerts-title">
+          <div class="panel-header"><div><h2 id="alerts-title">Monitoring rules</h2><p data-label="alertHelp">Example rules for live monitoring.</p></div></div>
+          <ul id="alert-list" class="alert-list"></ul>
+          <p class="empty" data-label="freshness">Evaluate completed reporting days after the property's reporting delay.</p>
+        </section>
+        <footer id="report-fetched" class="report-fetched"></footer>
+      </div>
+    </main>
+    <nav class="tabs" aria-label="Dashboard">
+      <button type="button" data-tab="connection" aria-current="page" data-label="connection">GA4 connection</button>
+      <button type="button" data-tab="overview" data-label="overview" disabled>Overview</button>
+      <button type="button" data-tab="transactions" data-label="transactions" disabled>Transactions</button>
+      <button type="button" data-tab="revenue" data-label="revenue" disabled>Revenue</button>
+      <button type="button" data-tab="alerts" data-label="alerts" disabled>Alerts</button>
+    </nav>
+    </div>
+  </div>
+</body>
+</html>

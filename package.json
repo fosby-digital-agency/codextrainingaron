@@ -1,0 +1,11 @@
+{
+  "name": "codex-training",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "preview": "bash src/preview.sh",
+    "preview-account": "bash src/preview-account.sh",
+    "preview-reset": "node src/preview-reset.js"
+  }
+}
